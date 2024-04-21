@@ -1,31 +1,53 @@
 "use client";
-import React, { useEffect, useState } from 'react';
-import { doc, getDoc, collection, getDocs, DocumentData, Firestore } from 'firebase/firestore';
-import { useFirestore } from 'reactfire';
+import React, { useEffect, useState } from "react";
+import {
+  doc,
+  getDoc,
+  collection,
+  getDocs,
+  DocumentData,
+  Firestore,
+} from "firebase/firestore";
+import { useFirestore } from "reactfire";
 
 interface HeartRates {
   heartRates: string[];
 }
 
-const Page: React.FC = () => {
+const HeartRate: React.FC = () => {
   const [highestAvgRate, setHighestAvgRate] = useState<number | null>(null);
-  const [highestAvgRateIndex, setHighestAvgRateIndex] = useState<number | null>(null);
+  const [highestAvgRateIndex, setHighestAvgRateIndex] = useState<number | null>(
+    null
+  );
 
   const firestore: Firestore = useFirestore();
 
   useEffect(() => {
     const fetchHighestAverageHeartRateIndex = async () => {
-      const roomRef = doc(firestore, 'rooms', 'ENbvV9FYG8StR88y4baP');
+      const roomRef = doc(firestore, "rooms", "ENbvV9FYG8StR88y4baP");
       const roomSnap = await getDoc(roomRef);
       if (roomSnap.exists() && roomSnap.data().users) {
         const userIds: string[] = roomSnap.data().users;
         const heartRatesAtEachTimestamp: number[][] = [];
 
         for (const userId of userIds) {
-          const heartRatesRef = collection(firestore, 'accounts', userId, 'heartRates');
+          const heartRatesRef = collection(
+            firestore,
+            "accounts",
+            userId,
+            "heartRates"
+          );
           const heartRatesSnap = await getDocs(heartRatesRef);
-          heartRatesSnap.forEach((doc: DocumentData) => {
-            const rates: number[] = doc.data().heartRates.map((rate: string) => parseInt(rate));
+          heartRatesSnap.forEach((docSnapshot: DocumentData) => {
+            const data = docSnapshot.data();
+            const rates: number[] = [];
+
+            for (const key in data) {
+              if (data.hasOwnProperty(key) && !isNaN(Number(key))) {
+                rates.push(parseInt(data[key]));
+              }
+            }
+
             rates.forEach((rate, index) => {
               if (!heartRatesAtEachTimestamp[index]) {
                 heartRatesAtEachTimestamp[index] = [];
@@ -57,7 +79,10 @@ const Page: React.FC = () => {
   return (
     <div>
       {highestAvgRate !== null && highestAvgRateIndex !== null ? (
-        <p>The highest average heart rate is {highestAvgRate.toFixed(2)} at second {highestAvgRateIndex}.</p>
+        <p>
+          The highest average heart rate is {highestAvgRate.toFixed(2)} at
+          second {highestAvgRateIndex}.
+        </p>
       ) : (
         <p>Loading heart rate data...</p>
       )}
@@ -65,4 +90,4 @@ const Page: React.FC = () => {
   );
 };
 
-export default Page;
+export default HeartRate;
